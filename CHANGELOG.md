@@ -1,5 +1,21 @@
 # Changelog
 
+## Policy Check Profile 0.1-draft.2 (proposed): corrections from review
+
+Corrections to `profiles/policy-check.md` after review of draft.1. No hash, rule type, reason code, evaluation step or example value changes, and SPEC.md is untouched. Draft.1 had no implementation.
+
+- Section 4: `request_hash` and `purchase_fingerprint` are stated to be 64 lowercase hex characters, as `rule_hash` already was. `purchase_fingerprint` is stated to leave out `request_id` and `occurred_at` on purpose
+- Section 5: errors are named (`invalid-rule`, `invalid-request`, `rule-version-mismatch`, `evaluator-failure`)
+- Section 7.1: a key's `status` is `"active"` or `"withdrawn"`; the descriptor gains `descriptor_max_age_seconds`
+- Section 7.2: every lookup is within one Rule Owner. An identical retry gets its earlier answer before the clock test is applied, where draft.1 could refuse it for age. A `request_id` reused for a different request is the error `request-id-reuse`. The clock refusal is named `clock-out-of-range`
+- Section 7.3: an Enforcement Point refuses an answer signed with a withdrawn or unlisted key, and uses a descriptor no older than `descriptor_max_age_seconds`
+- Section 7.4: **changed from draft.1.** `late_answer` is no longer an outcome. An outcome is reported once and is final, and a late answer is recorded as an event of its own. A new outcome, `check_error`, covers a check that produced no result because of an error
+- Section 7.5 (new): a check is made as of the request's `occurred_at` and an answer holds for its lifetime, so a purchase checked just before an hours window closes can be paid just after it. A repeat for the same purchase gets the answer already issued and is not a new check
+- Section 8.1: a check record carries the request its results were computed from. Two bundle kinds are added, `"attempt"` (no result was produced) and `"late_answer"`. Section 8.3 covers them
+- Section 9: only a bundle of kind `"check"` has a result to recompute
+- Section 10: the time a withdrawn key stays usable, and the edge of an hours window
+- Appendix A: the fingerprint of each identifier and the full inputs of cases B to F are given. Draft.1 gave them for case A only, so the other five rows could not be reproduced from the text
+
 ## Policy Check Profile 0.1-draft.1 (proposed)
 
 A new document, `profiles/policy-check.md`. It is an application above MCA and changes nothing in SPEC.md: every existing AR and Checkpoint verifies unchanged, and nothing is added to the action or rail registries.
