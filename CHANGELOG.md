@@ -1,5 +1,18 @@
 # Changelog
 
+## Policy Check Profile 0.1-draft.1 (proposed)
+
+A new document, `profiles/policy-check.md`. It is an application above MCA and changes nothing in SPEC.md: every existing AR and Checkpoint verifies unchanged, and nothing is added to the action or rail registries.
+
+- a closed rule format of seven rule types, each looking at one purchase: limit per purchase, allowed currencies, allowed rails, allowed sellers, blocked sellers, allowed hours (UTC), allowed agents
+- the check request, with amounts as strings of digits and sellers and agents as keyed fingerprints; `request_hash` and `purchase_fingerprint`
+- evaluation that depends on the rule and the request only; an error is never a result
+- the check result (`within_policy` / `outside_policy`, a reason code, what was checked and the fixed list of what was not)
+- optional Signed Answers from a Check Service, with the duties of the service and of the Enforcement Point, and five outcomes including `no_answer` and `late_answer`
+- recording in an MCA Log through a salted Evidence Bundle; no fact of a purchase, no result and no outcome in any public record, with no setting that relaxes this
+- a recomputation procedure and its result vocabulary
+- worked examples (informative). No reference implementation and no conformance vectors yet; the draft stays proposed until both exist
+
 ## v0.2-draft.2 (proposed): corrections to the checkpoint chain link text
 
 Corrections from review of v0.2-draft.1. One rule of draft.1 is relaxed (the second item below); the rest are corrections of wording and of two passages that contradicted each other.
