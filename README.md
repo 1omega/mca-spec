@@ -8,6 +8,7 @@ As AI agents become paying participants of the internet (x402-class rails, AP2, 
 - **Reference verifier:** [`mca-verify`](https://github.com/1omega/mca-verify) — dependency-free, Apache-2.0, with conformance vectors
 - **Reference log:** operated by [IONDRA](https://iondra.com) — live in public Ed25519 mode; first independently verifiable attested machine payment at [iondra.com/proof/0](https://www.iondra.com/proof/0)
 - **Reference witness:** `mca-witness-worker` — an independent witness on Cloudflare Workers (addendum 0.1.1, Section 8)
+- **Profiles (applications above MCA):** [Policy Check Profile](./profiles/policy-check.md), draft 0.1, proposed. No reference implementation yet
 - **Governance:** [GOVERNANCE.md](./GOVERNANCE.md) — public PRs, 14-day comment windows, stated path to neutral stewardship
 
 ## Why
