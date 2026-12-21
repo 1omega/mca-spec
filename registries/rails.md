@@ -4,6 +4,8 @@
 
 `ap2` - Agent Payments Protocol class mandates
 
+`mpp` - Machine Payments Protocol: a seller's machine-payment challenge paid through a payment provider
+
 `card` - Card-network agent programs
 
 `ach` - Bank transfer rails

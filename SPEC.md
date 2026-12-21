@@ -197,7 +197,7 @@ For purchase events, the `commerce` object binds payment to value:
 
 ```json
 "commerce": {
-  "rail": "x402 | ap2 | card | ach | other",
+  "rail": "x402 | ap2 | mpp | card | ach | other",
   "request_hash":  "<sha256 of canonicalized request descriptor>",
   "payment_hash":  "<sha256 of canonicalized rail receipt>",
   "delivery_hash": "<sha256 of delivered content or delivery descriptor>",
@@ -223,7 +223,7 @@ Logs MUST NOT accept: payload bodies, raw request/response content, natural-pers
 
 ## 12. Registries (initial)
 
-**Actions:** `commerce.payment.executed`, `commerce.payment.blocked`, `commerce.delivery.attested`, `commerce.dispute.opened`, `mandate.issued`, `mandate.revoked`, `mca.correction.appended`, `mca.log.key_rotated`, plus the `x.` prefix for unregistered experimental actions. **Rails:** `x402`, `ap2`, `card`, `ach`, `other`. Registry changes occur via pull request under GOVERNANCE.md. See `registries/`.
+**Actions:** `commerce.payment.executed`, `commerce.payment.blocked`, `commerce.delivery.attested`, `commerce.dispute.opened`, `mandate.issued`, `mandate.revoked`, `mca.correction.appended`, `mca.log.key_rotated`, plus the `x.` prefix for unregistered experimental actions. **Rails:** `x402`, `ap2`, `mpp`, `card`, `ach`, `other`. Registry changes occur via pull request under GOVERNANCE.md. See `registries/`.
 
 ## 13. Verification Procedures
 

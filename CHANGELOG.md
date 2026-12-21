@@ -1,5 +1,9 @@
 # Changelog
 
+## Rail registry: `mpp` (proposed)
+
+Adds `mpp`, the Machine Payments Protocol, to the rail registry, and to the two places in SPEC.md that list the rails (Sections 9.1 and 12). A registry addition under GOVERNANCE.md. No change to hashing, canonicalization or verification: a verifier does not interpret `rail`, and every existing record and checkpoint verifies unchanged. Until a Log adopts the new name, a record of such a payment carries `other`.
+
 ## Policy Check Profile 0.1-draft.1 (proposed)
 
 A new document, `profiles/policy-check.md`. It is an application above MCA and changes nothing in SPEC.md: every existing AR and Checkpoint verifies unchanged, and nothing is added to the action or rail registries.
