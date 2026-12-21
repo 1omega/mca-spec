@@ -145,11 +145,12 @@ Every lookup in this section is made within one Rule Owner, that is, among the r
 
 1. It validates the request first. An invalid request gets an error and no answer.
 2. For a `request_id` that it has already answered, it compares `request_hash` with that of the request it answered. If the hashes are equal, it returns the same answer as before, byte for byte, without applying duty 3, so that a reply lost on the way can be recovered. If they differ, it returns the error `request-id-reuse` and no answer.
-3. For any other `request_id`, it refuses a request whose `occurred_at` differs from its own clock by more than `max_clock_error_seconds`. That refusal is the error `clock-out-of-range`, not a result.
-4. For a new `request_id` whose `purchase_fingerprint` and `rule_hash` equal those of an answer that has not expired, it evaluates nothing and returns that answer unchanged (Section 7.5).
+3. For any other `request_id`, it reads its own clock once. It refuses a request whose `occurred_at` differs from that reading by more than `max_clock_error_seconds`. That refusal is the error `clock-out-of-range`, not a result. If it goes on to issue an answer, that same reading is the answer's `issued_at`, so the time it spends evaluating and signing shortens the answer's remaining life and never extends it.
+4. A request that carries a `rule_hash` other than that of the rule in force gets the error `rule-version-mismatch`. Otherwise, for a new `request_id` whose `purchase_fingerprint` equals that of an answer that has not expired, that was computed under the rule in force and whose signing key is still active, it evaluates nothing and returns that answer unchanged (Section 7.5). The comparison is with the `rule_hash` of the rule in force, whether or not the request carries `rule_hash`.
 5. It stores an answer durably before returning it. For each `request_id` it has answered, it keeps that request's `request_hash` and the answer it returned, at least until the answer has expired.
-6. It never issues an answer for a request it could not evaluate, and never issues one after the fact to stand in for an answer that was not given.
-7. An answer's lifetime, `expires_at` minus `issued_at`, is at least 5 and at most 60 seconds, and longer than twice `max_clock_error_seconds`.
+6. It carries out duties 2, 4 and 5 so that, within one `audience`, requests with the same `request_id` or the same `purchase_fingerprint` are handled one at a time, across all of its nodes. Two such requests that arrive together get the same answer, and only one answer is created.
+7. It never issues an answer for a request it could not evaluate, and never issues one after the fact to stand in for an answer that was not given.
+8. An answer's lifetime, `expires_at` minus `issued_at`, is at least 5 and at most 60 seconds, and longer than twice `max_clock_error_seconds`.
 
 ### 7.3 Duties of an Enforcement Point
 
@@ -162,7 +163,7 @@ Before it relies on an `enforce` answer, an Enforcement Point MUST:
 5. accept a given `answer_id` once only, using one store shared by all of its nodes;
 6. make its payment step run at most once per `purchase_ref`, whatever happens in steps 1 to 5.
 
-What the Enforcement Point does when no answer arrives in time, or when a check ends in an error, is the Rule Owner's own choice, made in advance. This profile requires only that it is reported truthfully (Section 7.4).
+How long the Enforcement Point waits for an answer is the Rule Owner's own choice, made in advance. An answer is in time if it arrives before that wait has ended. What the Enforcement Point does when no answer arrives in time, when a check ends in an error, or when it refuses an answer under steps 1 to 5, is also the Rule Owner's own choice, made in advance. This profile requires only that it is reported truthfully (Section 7.4).
 
 ### 7.4 Outcomes
 
@@ -173,10 +174,10 @@ Outcomes apply to every check, whether its result came from the Rule Owner's own
 | `followed_paid` | The result was `within_policy` and the purchase went ahead |
 | `followed_stopped` | The result was `outside_policy` and the purchase was stopped |
 | `overridden` | The Rule Owner's system acted against the result |
-| `no_answer` | A Check Service was asked and no answer arrived in time, and the Rule Owner's own choice for silence was applied |
-| `check_error` | No result could be produced: the Rule Owner's own Evaluator failed, or the rule or the request was refused with an error. The Rule Owner's own choice for that case was applied |
+| `no_answer` | A Check Service was asked and no answer arrived in time (Section 7.3), and the Rule Owner's own choice for silence was applied |
+| `check_error` | No usable result was produced: the Rule Owner's own Evaluator failed, the rule or the request was refused with an error, or an answer arrived in time and the Enforcement Point refused it under Section 7.3. The Rule Owner's own choice for that case was applied |
 
-**A late answer is an event, not an outcome.** An answer that arrives after `no_answer` was reported does not change that outcome and is not a second outcome. It is recorded as an event of its own (Section 8.1) that names the outcome it came too late for.
+**A late answer is an event, not an outcome.** An answer that arrives after the wait has ended is a late answer, whether or not the `no_answer` outcome has been reported by then. It MUST NOT be relied on, it does not change the outcome and it is not a second outcome. It is recorded, after the outcome, as an event of its own (Section 8.1) that names the outcome it came too late for.
 
 `no_answer`, `check_error` and a late answer MUST NOT be recorded, reported or displayed as `within_policy`. None of them may be rewritten into another outcome.
 
@@ -184,7 +185,7 @@ Outcomes apply to every check, whether its result came from the Rule Owner's own
 
 A check is made as of the `occurred_at` of the request it was computed from. A Signed Answer then holds until it expires, at most 60 seconds after it was issued. Two things follow.
 
-1. A purchase checked inside an `allowed_hours_utc` window can be paid after the window has closed, by up to the lifetime of the answer. This is so whether or not a second request is sent, because an answer already in hand stays usable until `expires_at`. A Rule Owner that needs a hard edge ends its window earlier by the longest lifetime in the descriptor plus `max_clock_error_seconds`.
+1. A purchase checked inside an `allowed_hours_utc` window can be paid after the window has closed. This is so whether or not a second request is sent, because an answer already in hand stays usable until `expires_at`. Because `issued_at` is the clock reading of duty 3, `expires_at` is never later than `occurred_at` plus `max_clock_error_seconds` plus the answer's lifetime, however long the Check Service takes to answer. A Rule Owner that needs a hard edge ends its window earlier by the longest lifetime in the descriptor plus `max_clock_error_seconds`. That bounds the moment at which an Enforcement Point can still accept an answer (step 4 of Section 7.3), provided the Rule Owner's own clocks agree with one another within `max_clock_error_seconds`. How long the payment step then takes is the Rule Owner's own to bound.
 2. A new request for the same purchase (duty 4 of Section 7.2) gets the answer already issued, even where its own `occurred_at` would have been evaluated differently. Under one version of the rule, a purchase therefore never holds two answers that are live at once. A change of the rule while an answer is live is the exception: the rule in force then has a different `rule_hash`, so the request is evaluated afresh, and the earlier answer stays usable until it expires. The `result` in that answer carries the `request_hash` of the request it was computed from, which is not the hash of the new request. The Rule Owner's system treats the answer as the answer for the purchase. The new request is a repeat and not a new check: it is not recorded as one (Section 8.1) and has no outcome of its own.
 
 ## 8. Recording a check in an MCA Log
@@ -206,7 +207,7 @@ A check is recorded as one Attestation Record whose `evidence_hash` commits to t
 
 A repeat that was answered with an answer already issued (Section 7.5) is not recorded as a check. The one check record carries the request that the answer was computed from.
 
-An attempt that produced no result is recorded as one Attestation Record whose bundle has `profile`, `kind` `"attempt"`, a fresh `salt`, `rule_hash` when it is known, `request` when the request is valid under Section 4, and `reason`: `"no_answer"` or the name of the error. It has no `results` and no `agreement`. Silence or an error is never written as a result.
+An attempt that produced no result is recorded as one Attestation Record whose bundle has `profile`, `kind` `"attempt"`, a fresh `salt`, `rule_hash` when it is known, `request` when the request is valid under Section 4, and `reason`: `"no_answer"`, `"answer-refused"` or the name of the error. It has no `results` and no `agreement`. Silence or an error is never written as a result. An attempt whose `reason` is `"answer-refused"` also holds `refused_step`, the number of the step of Section 7.3 that refused the answer, and the answer as it was received. The result inside a refused answer is evidence of what was received and MUST NOT be reported as the result of a check.
 
 An outcome (Section 7.4) is recorded as a further Attestation Record whose bundle has `kind` `"outcome"`, a fresh `salt`, the `record_id` of the check or of the attempt it belongs to, the outcome and the time it was reported. `followed_paid`, `followed_stopped` and `overridden` belong to a check. `no_answer` and `check_error` belong to an attempt.
 
@@ -222,7 +223,7 @@ When the Rule Owner's Evaluator produced the result and the Recorder holds the r
 
 This section is stricter than SPEC.md Section 10 and than the hash-only profile of SPEC.md Section 9.1.
 
-1. The Attestation Record of a check, an attempt, an outcome or a late answer MUST NOT carry, in any member, any member of the request, the `result`, the `reason_code`, the `rule_hash`, the `request_hash`, the `purchase_fingerprint`, the `reason` or the outcome. It MUST NOT carry a `commerce` object. Its `subject_id` MUST be an opaque identifier that names neither the seller nor the agent of the purchase.
+1. The Attestation Record of a check, an attempt, an outcome or a late answer MUST NOT carry, in any member, any member of the request, the `result`, the `reason_code`, the `rule_hash`, the `request_hash`, the `purchase_fingerprint`, the `reason`, the outcome or any other content of its Evidence Bundle. It MUST NOT carry a `commerce` object. Its `subject_id` MUST be an opaque identifier that names neither the seller nor the agent of the purchase.
 2. Nothing in a served record or in any other public output MAY distinguish a `within_policy` check from an `outside_policy` one, or a check from an attempt, an outcome or a late answer.
 3. `salt` is REQUIRED because the facts of a purchase take few values. Without it, anyone could confirm a guessed amount, seller and time against the public `evidence_hash`.
 4. A conforming implementation MUST NOT provide any setting, switch or administrative action, for the Recorder, the Check Service or the Rule Owner, that relaxes points 1 to 3. The code that writes these records to a public Log MUST accept a fixed list of members and refuse any other.
@@ -241,7 +242,7 @@ Any party holding an Evidence Bundle of `kind` `"check"` and the rule it names c
 4. compare the outcome of step 3 with every entry of `results`, in every member except `engine`;
 5. verify the record itself under SPEC.md Section 13.
 
-A bundle of any other `kind` holds no result to recompute. Only steps 1 and 5 apply to it, and a verifier MUST NOT report a policy result for it.
+A bundle of any other `kind` records no result of a check. Only steps 1 and 5 apply to it, and a verifier MUST NOT report a policy result for it.
 
 Result vocabulary: `RECOMPUTED_MATCH`, `RECOMPUTED_MISMATCH(<member>)`, and `NOT_RECOMPUTABLE(<reason>)` when the bundle, the rule or a rule type cannot be read. These are reported beside, never in place of, the results of SPEC.md Section 13.
 
