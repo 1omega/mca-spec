@@ -1,5 +1,13 @@
 # Changelog
 
+## Policy Check Profile 0.1-draft.3 (proposed): three clarifications
+
+Three points that the first implementation of Sections 3 to 5 showed the text had left open. No hash, rule type, reason code, evaluation step or example value changes.
+
+- Section 3: a rule's `version` is at most 9007199254740991 (2^53 - 1). Draft.2 set no upper bound, and a larger number is not read exactly by every JSON implementation, so two Evaluators could hash the same rule differently
+- Section 3.1: a length given in characters is counted in UTF-16 code units
+- Section 4: `occurred_at` must be a real calendar date and time in the one form `YYYY-MM-DDTHH:MM:SS.mmmZ`. Draft.2 said "RFC 3339" without saying that an impossible date, such as month 13, makes the request invalid. A leap second is not accepted
+
 ## Policy Check Profile 0.1-draft.2 (proposed): corrections from review
 
 Corrections to `profiles/policy-check.md` after review of draft.1. No hash, rule type, reason code, evaluation step or example value changes, and SPEC.md is untouched. Draft.1 had no implementation.
