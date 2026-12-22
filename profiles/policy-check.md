@@ -38,7 +38,7 @@ A rule is a JSON object.
 |---|---|---|---|
 | `profile` | string | MUST | `"mca.policy-check/0.1"` |
 | `rule_id` | string | MUST | The Rule Owner's identifier for the rule, 1 to 64 characters |
-| `version` | integer | MUST | 1 or greater; a change to a rule is a new version |
+| `version` | integer | MUST | 1 to 9007199254740991 (2^53 - 1), so that it is a number every JSON implementation reads exactly; a change to a rule is a new version |
 | `rules` | array | MUST | One or more rule entries (Section 3.1), at most one of each type |
 
 **`rule_hash`** = lowercase hex SHA-256 over the RFC 8785 (JCS) form of the rule object, UTF-8 encoded. A result names the rule by `rule_hash`. How a rule is approved, and by whom, is recorded by the implementation and is outside this draft.
@@ -59,7 +59,7 @@ The set of types is closed. A rule containing any other type, a repeated type, a
 
 Every type looks at one purchase only. Rules that depend on earlier purchases, such as a daily total, are not part of draft 0.1. No type is named for fraud or sanctions, because a check tests for neither.
 
-All comparisons of strings are exact, byte for byte. There is no case folding and no trimming.
+All comparisons of strings are exact, byte for byte. There is no case folding and no trimming. Where this profile gives a length in characters, it is counted in UTF-16 code units, the unit RFC 8785 uses to order member names.
 
 ## 4. The check request
 
@@ -73,7 +73,7 @@ The facts of one purchase, as a JSON object. Every member is REQUIRED unless mar
 | `amount` | string of 1 to 78 decimal digits, no sign, no leading zero unless the string is `"0"` | The amount in the smallest unit of `currency`. MUST NOT be a JSON number at any point |
 | `currency` | string, 1 to 128 printable ASCII characters without spaces | An ISO 4217 code in capitals, whose smallest unit is the ISO 4217 minor unit, or an identifier of another asset, whose smallest unit is that asset's indivisible unit. CAIP-19 with lowercase hex is RECOMMENDED for on-chain assets |
 | `rail` | string | A name from the MCA Rail Registry |
-| `occurred_at` | RFC 3339 UTC with `Z`, millisecond precision | The time of the purchase attempt, from the Rule Owner's clock |
+| `occurred_at` | RFC 3339 UTC with `Z`, millisecond precision: exactly `YYYY-MM-DDTHH:MM:SS.mmmZ` | The time of the purchase attempt, from the Rule Owner's clock. It MUST be a real calendar date and time: month 01 to 12, a day that exists in that month (leap years included), hour 00 to 23, minute and second 00 to 59. A leap second (second 60) is not accepted |
 | `seller` | 64 lowercase hex characters | Fingerprint of the seller (Section 4.1) |
 | `agent` | 64 lowercase hex characters, or JSON `null` | Fingerprint of the buying agent, or `null` when the agent could not be identified |
 | `rule_hash` | 64 lowercase hex characters | Optional. The rule version the Rule Owner expects to be in force |
